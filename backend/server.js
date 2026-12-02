@@ -9,13 +9,36 @@ const adminRoutes = require('./routes/adminRoutes');
 const questionRoutes = require('./routes/questionRoutes');
 const paperRoutes = require('./routes/paperRoutes');
 const analyticsRoutes = require('./routes/analyticsRoutes');
+const { apiLimiter } = require('./middleware/rateLimiter');
 
 const app = express();
 
+// Trust reverse proxy headers (Render, Nginx/Docker) for accurate rate limiting
+app.set('trust proxy', 1);
+
 // Middleware
-app.use(cors());
+const allowedOrigins = process.env.CORS_ORIGIN
+  ? process.env.CORS_ORIGIN.split(',').map((origin) => origin.trim()).filter(Boolean)
+  : '*';
+
+app.use(cors({
+  origin: allowedOrigins,
+  credentials: true
+}));
 app.use(express.json());
 app.use(morgan('dev'));
+
+// Health check endpoint (Render / Docker)
+app.get('/api/health', (req, res) => {
+  res.json({
+    status: 'ok',
+    uptime: process.uptime(),
+    timestamp: new Date().toISOString()
+  });
+});
+
+// General rate limiting on all API routes
+app.use('/api', apiLimiter);
 
 // Route bindings
 app.use('/api/auth', authRoutes);

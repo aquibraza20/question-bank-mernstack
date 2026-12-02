@@ -32,6 +32,16 @@ const UserSchema = new mongoose.Schema({
   designation: {
     type: String,
     trim: true
+  },
+  refreshTokens: {
+    type: [
+      {
+        tokenHash: { type: String, required: true },
+        expiresAt: { type: Date, required: true }
+      }
+    ],
+    default: [],
+    select: false
   }
 }, {
   timestamps: true

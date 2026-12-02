@@ -162,7 +162,7 @@ exports.getUsers = async (req, res) => {
 };
 
 exports.updateUser = async (req, res) => {
-  const { role, department, designation, name } = req.body;
+  const { role, department, designation, name, password } = req.body;
   try {
     const user = await User.findById(req.params.id);
     if (!user) return res.status(404).json({ message: 'User not found' });
@@ -171,6 +171,7 @@ exports.updateUser = async (req, res) => {
     if (name) user.name = name;
     if (designation !== undefined) user.designation = designation;
     if (department !== undefined) user.department = department || null;
+    if (password && password.length >= 6) user.password = password;
 
     await user.save();
     const updatedUser = await User.findById(user._id).select('-password').populate('department');

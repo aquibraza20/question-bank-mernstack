@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import api from '../utils/api';
+import api, { downloadPaperPDF } from '../utils/api';
 import {
   Box,
   Typography,
@@ -35,23 +35,11 @@ const PaperList = () => {
   }, []);
 
   const handleDownload = (paperId, setIdx, isAnswerKey = false) => {
-    const token = localStorage.getItem('token');
-    const url = `http://localhost:5000/api/papers/${paperId}/download/${setIdx}${isAnswerKey ? '?key=true' : ''}`;
-    
-    fetch(url, {
-      headers: {
-        Authorization: `Bearer ${token}`
-      }
-    })
-      .then((res) => res.blob())
-      .then((blob) => {
-        const fileURL = window.URL.createObjectURL(blob);
-        let alink = document.createElement('a');
-        alink.href = fileURL;
-        const code = papers.find(p => p._id === paperId)?.subject?.code || 'paper';
-        alink.download = `${code}_Set_${String.fromCharCode(65 + setIdx)}${isAnswerKey ? '_Key' : ''}.pdf`;
-        alink.click();
-      });
+    const code = papers.find(p => p._id === paperId)?.subject?.code || 'paper';
+    downloadPaperPDF(paperId, setIdx, code, isAnswerKey).catch((err) => {
+      console.error(err);
+      setError('Failed to download PDF');
+    });
   };
 
   const content = loading ? (

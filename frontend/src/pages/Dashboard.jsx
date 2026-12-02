@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
-import api from '../utils/api';
+import api, { downloadPaperPDF } from '../utils/api';
 import { motion } from 'framer-motion';
 import {
   PieChart,
@@ -147,26 +147,11 @@ const Dashboard = () => {
   };
 
   const handleDownloadPDF = (paperId, setIdx, isAnswerKey = false) => {
-    const token = localStorage.getItem('token');
-    const url = `http://localhost:5000/api/papers/${paperId}/download/${setIdx}${isAnswerKey ? '?key=true' : ''}`;
-    
-    // Trigger download with auth header using window open or simple link fetch since we pass token
-    // For standard downloads we can make a direct window open or fetch with Bearer token.
-    // To download easily with authorization, we can fetch it as a blob and save, or use query param for security bypass if required.
-    // Let's implement dynamic download via fetch:
-    fetch(url, {
-      headers: {
-        Authorization: `Bearer ${token}`
-      }
-    })
-      .then((res) => res.blob())
-      .then((blob) => {
-        const fileURL = window.URL.createObjectURL(blob);
-        let alink = document.createElement('a');
-        alink.href = fileURL;
-        alink.download = `${stats?.recentPapers?.find(p => p._id === paperId)?.subject?.code || 'paper'}_Set_${String.fromCharCode(65 + setIdx)}${isAnswerKey ? '_Key' : ''}.pdf`;
-        alink.click();
-      });
+    const code = stats?.recentPapers?.find(p => p._id === paperId)?.subject?.code || 'paper';
+    downloadPaperPDF(paperId, setIdx, code, isAnswerKey).catch((err) => {
+      console.error(err);
+      setError('Failed to download PDF');
+    });
   };
 
   if (loading) {

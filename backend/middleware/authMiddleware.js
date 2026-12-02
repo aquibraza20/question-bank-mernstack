@@ -14,6 +14,9 @@ const protect = async (req, res, next) => {
 
       // Verify token
       const decoded = jwt.verify(token, process.env.JWT_SECRET || 'fallback_secret');
+      if (decoded.type && decoded.type !== 'access') {
+        return res.status(401).json({ message: 'Not authorized, invalid access token' });
+      }
 
       // Get user from the token
       req.user = await User.findById(decoded.id).select('-password');
@@ -21,16 +24,14 @@ const protect = async (req, res, next) => {
         return res.status(401).json({ message: 'Not authorized, user not found' });
       }
 
-      next();
+      return next();
     } catch (error) {
       console.error(error);
-      res.status(401).json({ message: 'Not authorized, token failed' });
+      return res.status(401).json({ message: 'Not authorized, token failed' });
     }
   }
 
-  if (!token) {
-    res.status(401).json({ message: 'Not authorized, no token' });
-  }
+  return res.status(401).json({ message: 'Not authorized, no token' });
 };
 
 // Grant access to specific roles
